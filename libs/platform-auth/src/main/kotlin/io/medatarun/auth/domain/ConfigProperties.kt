@@ -89,6 +89,12 @@ In environments where startup logs are not accessible (for example when running 
         defaultValue = "",
         description = "If you have configured an OIDC authority and registered Medatarun as a client application, this is the name of the _client id_ you used to register Medatarun in your OIDC Identity Provider."
     ),
+    UiOidcScopes(
+        key = "medatarun.auth.ui.oidc.scopes",
+        type = "CSV",
+        defaultValue = "openid,profile,email",
+        description = "If you have configured an OIDC authority, lists the supported scopes. Those scopes will be announced in `/.well-known/oauth-protected-resource`. If empty a default list will be used."
+    ),
     OAuthClientRegistrationRetentionDays(
         key = "medatarun.auth.oauth.client.registration.retention.days",
         type = "Integer",

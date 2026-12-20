@@ -6,6 +6,7 @@
 
 - Integration with OpenTelemetry
 - Medatarun modules are published in GitHub Packages at each release. See [Use Medatarun modules](documentation/docs/development/publish-modules.md)
+- OAuth: `/.well-known/oauth-protected-resource` announces the supported scopes (`scopes_supported`). With an external OIDC provider, the list comes from the new property `medatarun.auth.ui.oidc.scopes`. See [Connect your identity provider](documentation/docs/installation/manage-idp.md)
 
 ## v0.15.0
 
