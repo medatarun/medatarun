@@ -117,10 +117,7 @@ class OidcServiceImpl(
             putJsonArray("id_token_signing_alg_values_supported") { add(oidcJwkKeySingle().alg) }
 
             putJsonArray("scopes_supported") {
-                add("openid")
-                add("profile")
-                add("email")
-                add("offline_access")
+                for (scope in BUILT_IN_SCOPES_SUPPORTED) add(scope)
             }
             putJsonArray("claims_supported") {
                 add("sub")
@@ -133,6 +130,25 @@ class OidcServiceImpl(
             }
 
             putJsonArray("code_challenge_methods_supported") { add("S256") }
+        }
+    }
+
+    override fun oauthProtectedResourceMetadata(): JsonObject {
+        // With an external provider, scopes come from its configuration because
+        // we cannot know which scopes that provider grants. With the built-in
+        // provider we announce the scopes it publishes itself.
+        val scopes = oidcProviderConfig?.scopes ?: BUILT_IN_SCOPES_SUPPORTED
+        return buildJsonObject {
+            // The resource to protect (this server instance)
+            put("resource", publicBaseUrl.toString())
+            // Authorization server is the same as OIDC (for now). Otherwise,
+            // it may be complicated for our users to understand or configure.
+            // We could declare multiple servers, but MCP clients, in particular, are
+            // quite new and not very strict on everything (including OpenAI ones)
+            putJsonArray("authorization_servers") { add(oidcAuthority().toString()) }
+            putJsonArray("scopes_supported") {
+                for (scope in scopes) add(scope)
+            }
         }
     }
 
@@ -576,6 +592,12 @@ class OidcServiceImpl(
     companion object {
         const val JWKS_URI = "/auth/jwks.json"
         const val OIDC_WELL_KNOWN_OPEN_ID_CONFIGURATION = "/.well-known/openid-configuration"
+
+        /**
+         * Scopes accepted by the built-in OIDC provider. `openid` is required,
+         * `offline_access` makes it issue a refresh token.
+         */
+        val BUILT_IN_SCOPES_SUPPORTED = listOf("openid", "profile", "email", "offline_access")
         const val AUTH_AUTHORIZE_URI = "/auth/authorize"
         const val AUTH_TOKEN_URI = "/auth/token"
         const val AUTH_REGISTER_URI = "/auth/register"

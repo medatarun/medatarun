@@ -119,7 +119,7 @@ class AppHttpServer(
 
             installActionsApi(restApiDoc, restCommandInvocation, services.principalFactory)
 
-            installOAuth(services.oidcService, publicBaseUrl)
+            installOAuth(services.oidcService)
             installOidc(services.oidcService, services.userService, publicBaseUrl)
             installAuth(services.oidcService)
 

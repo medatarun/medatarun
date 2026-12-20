@@ -331,7 +331,8 @@ class AuthExtension(
             ),
             oidcProviderConfig = OidcProviderConfig.valueOf(
                 ctx.getConfigProperty(ConfigProperties.UIOidcAuthority.key),
-                ctx.getConfigProperty(ConfigProperties.UiOidcClientId.key)
+                ctx.getConfigProperty(ConfigProperties.UiOidcClientId.key),
+                ctx.getConfigProperty(ConfigProperties.UiOidcScopes.key)
             ),
             publicBaseUrl = ctx.publicBaseURL()
 

@@ -90,3 +90,17 @@ The built-in Medatarun login page is no longer used.
 This only affects browser authentication.
 
 API and CLI access remain available with locally managed accounts and roles.
+
+## Announced scopes
+
+Medatarun announces the scopes it supports in `/.well-known/oauth-protected-resource` (`scopes_supported`, RFC 9728).
+Applications read this list to know which scopes to request from the identity provider.
+
+- if you use the built-in identity provider, the list will be `openid`, `profile`, `email`, `offline_access`.
+- if you use an external identity provider, a default list is provided, unless you configure it yourself : `openid`, `profile`, `email` by default.
+
+To announce another list compatible with your external identity provider:
+
+```properties
+medatarun.auth.ui.oidc.scopes=openid,profile,email,offline_access
+```

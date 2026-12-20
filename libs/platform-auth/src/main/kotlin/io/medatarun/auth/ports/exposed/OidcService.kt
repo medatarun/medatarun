@@ -53,6 +53,18 @@ interface OidcService: Service {
     fun oidcWellKnownOpenIdConfiguration(): JsonObject
 
     /**
+     * Json document served at `/.well-known/oauth-protected-resource` (RFC 9728).
+     *
+     * It contains:
+     * - `resource`: the public base URL of this server
+     * - `authorization_servers`: the OIDC provider where users log in
+     *   (the built-in one or the external one from configuration)
+     * - `scopes_supported`: a fixed list with the built-in provider, the list
+     *   from `medatarun.auth.ui.oidc.scopes` with an external provider
+     */
+    fun oauthProtectedResourceMetadata(): JsonObject
+
+    /**
      * Returns URL where authorize is done. Implementation shall return a URL where
      * users can put their login and password.
      */
