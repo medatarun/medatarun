@@ -10,41 +10,37 @@ import org.slf4j.LoggerFactory
 
 internal class ActionAuditRecorderLogger : ActionAuditRecorder {
     override fun onActionReceived(event: ActionAuditReceived) {
-        logger.info(
-            "action.received actorDisplayName={} group={} key={} source={} actionInstanceId={} actorId={} payload={}",
-            event.actorDisplayName,
-            event.actionGroupKey,
-            event.actionKey,
-            event.source,
-            event.actionInstanceId.value,
-            event.actorId?.asString(),
-            event.payloadSerialized
-        )
+        logger.atInfo()
+            .addKeyValue("actorDisplayName", event.actorDisplayName)
+            .addKeyValue("group", event.actionGroupKey)
+            .addKeyValue("key", event.actionKey)
+            .addKeyValue("source", event.source)
+            .addKeyValue("actionInstanceId", event.actionInstanceId.value)
+            .addKeyValue("actorId", event.actorId?.asString())
+            .addKeyValue("payload", event.payloadSerialized)
+            .log("action.received")
     }
 
     override fun onActionRejected(event: ActionAuditRejected) {
-        logger.info(
-            "action.rejected actionInstanceId={} code={} message={}",
-            event.actionInstanceId.value,
-            event.code,
-            event.message
-        )
+        logger.atInfo()
+            .addKeyValue("actionInstanceId", event.actionInstanceId.value)
+            .addKeyValue("code", event.code)
+            .addKeyValue("message", event.message)
+            .log("action.rejected")
     }
 
     override fun onActionSucceeded(event: ActionAuditSucceeded) {
-        logger.info(
-            "action.succeeded actionInstanceId={}",
-            event.actionInstanceId.value
-        )
+        logger.atInfo()
+            .addKeyValue("actionInstanceId", event.actionInstanceId.value)
+            .log("action.succeeded")
     }
 
     override fun onActionFailed(event: ActionAuditFailed) {
-        logger.info(
-            "action.failed actionInstanceId={} code={} message={}",
-            event.actionInstanceId.value,
-            event.code,
-            event.message
-        )
+        logger.atInfo()
+            .addKeyValue("actionInstanceId", event.actionInstanceId.value)
+            .addKeyValue("code", event.code)
+            .addKeyValue("message", event.message)
+            .log("action.failed")
     }
 
     private companion object {

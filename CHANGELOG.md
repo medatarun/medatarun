@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.19.0
+
+### Features
+
+- Logs: `auth.rejected` line when a token is refused, with the reason (`error.type` and `error.message`): expired token, wrong signature, unknown issuer.
+
+### Changes
+
+- Logs: the data of `action.received`, `action.rejected`, `action.succeeded` and `action.failed` is now in separate fields instead of the message text. Add `%kvp` to your Logback pattern to display it.
+
 ## v0.18.0
 
 ### Features

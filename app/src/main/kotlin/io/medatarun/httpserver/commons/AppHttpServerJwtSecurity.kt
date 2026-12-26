@@ -1,5 +1,7 @@
 package io.medatarun.httpserver.commons
 
+import com.auth0.jwt.interfaces.DecodedJWT
+import com.auth0.jwt.interfaces.JWTVerifier
 import io.ktor.http.*
 import io.ktor.http.auth.*
 import io.ktor.server.application.*
@@ -11,12 +13,42 @@ import io.medatarun.httpserver.commons.AppHttpServerJwtSecurity.AUTH_MEDATARUN_J
 import io.medatarun.lang.exceptions.MedatarunException
 import io.medatarun.lang.exceptions.MedatarunUserException
 import io.medatarun.lang.http.StatusCode
+import org.slf4j.LoggerFactory
 
 object AppHttpServerJwtSecurity {
     /**
      * Name of the security plugin that provides Jwt checks
      */
     const val AUTH_MEDATARUN_JWT = "medatarun-jwt"
+
+    private val logger = LoggerFactory.getLogger(AppHttpServerJwtSecurity::class.java)
+
+    /**
+     * Finds the verifier of [token]. Logs why the token is refused, either here (unknown issuer for example)
+     * or later when Ktor calls the verifier (expired token for example).
+     *
+     * Ktor only gives the reason in its debug logs: the `challenge` block doesn't receive it.
+     */
+    fun resolveVerifier(oidcService: OidcService, token: String): JWTVerifier {
+        val verifier = logRefusal { oidcService.jwtVerifierResolver().resolve(token) }
+        return object : JWTVerifier {
+            override fun verify(token: String): DecodedJWT = logRefusal { verifier.verify(token) }
+            override fun verify(jwt: DecodedJWT): DecodedJWT = logRefusal { verifier.verify(jwt) }
+        }
+    }
+
+    private fun <T> logRefusal(block: () -> T): T {
+        try {
+            return block()
+        } catch (e: Exception) {
+            logger.atInfo()
+                .addKeyValue("reason", "invalid_token")
+                .addKeyValue("error.type", e::class.simpleName)
+                .addKeyValue("error.message", e.message)
+                .log("auth.rejected")
+            throw e
+        }
+    }
 }
 
 /**
@@ -38,7 +70,7 @@ fun Application.installJwtSecurity(oidcService: OidcService) {
                 // Extract the bearer token and call our resolver that can mix
                 // multiple JWT issuers
                 val token = extractBearerToken(header) ?: return@verifier null
-                oidcService.jwtVerifierResolver().resolve(token)
+                AppHttpServerJwtSecurity.resolveVerifier(oidcService, token)
             }
             validate { cred ->
                 // Build a principal
