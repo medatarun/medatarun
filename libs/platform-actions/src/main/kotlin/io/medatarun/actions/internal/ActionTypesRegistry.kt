@@ -1,6 +1,5 @@
 package io.medatarun.actions.internal
 
-import io.medatarun.actions.actions.ActionWithPayload
 import io.medatarun.actions.domain.UndefinedMultiplatformTypeException
 import io.medatarun.types.TypeDescriptor
 import io.medatarun.types.TypeJsonConverter
@@ -34,9 +33,6 @@ internal class ActionTypesRegistry(typeContributions: List<TypeDescriptor<*>>) {
             Map::class -> return TypeJsonEquiv.OBJECT
             Instant::class -> return TypeJsonEquiv.STRING
             LocalDate::class -> return TypeJsonEquiv.STRING
-
-            // TODO those types shall not be here -- do not test that
-            ActionWithPayload::class -> return TypeJsonEquiv.OBJECT
             else -> throw UndefinedMultiplatformTypeException(returnType)
         }
 
@@ -58,8 +54,6 @@ internal class ActionTypesRegistry(typeContributions: List<TypeDescriptor<*>>) {
             Map::class -> return "Map<${toMultiplatformType(returnType.arguments[0].type!!)},${toMultiplatformType(returnType.arguments[1].type!!)}>"
             Instant::class -> return "Instant"
             LocalDate::class -> return "LocalDate"
-            // TODO those types shall not be here -- do not test that
-            ActionWithPayload::class -> return "ActionWithPayload"
             else -> throw UndefinedMultiplatformTypeException(returnType)
         }
 

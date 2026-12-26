@@ -12,6 +12,7 @@
 ### Changes
 
 - Logs: loggers `SERVER`, `CLI`, `MCP`, `StreamableHttpTransport` and `audit` are now named after their class. Update your Logback configuration if it uses these names.
+- Removed action `batch/batch_run`. It failed on every call that contained actions.
 
 ## v0.17.0
 

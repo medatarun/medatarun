@@ -99,7 +99,8 @@ internal class ActionRegistryImpl(
                 type = property.returnType,
                 multiplatformType = actionTypesRegistry.toMultiplatformType(property.returnType),
                 jsonType = actionTypesRegistry.toJsonType(property.returnType),
-                order = paramdoc?.order ?: index
+                order = paramdoc?.order ?: index,
+                redacted = paramdoc?.redacted ?: false
             )
         }
         val semanticsDescription = toSemanticsDescription(doc)
