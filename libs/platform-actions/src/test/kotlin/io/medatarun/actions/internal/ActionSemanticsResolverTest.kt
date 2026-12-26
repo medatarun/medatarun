@@ -167,7 +167,8 @@ class ActionSemanticsResolverTest {
                         jsonType = TypeJsonEquiv.STRING,
                         optional = false,
                         order = index,
-                        description = null
+                        description = null,
+                        redacted = false
                     )
                 },
                 semantics = ActionSemanticsConfig.Auto

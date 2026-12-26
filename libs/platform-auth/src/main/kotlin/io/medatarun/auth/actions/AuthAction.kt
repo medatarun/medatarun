@@ -47,7 +47,8 @@ sealed interface AuthAction<R> {
         @ActionParamDoc(
             name = "password",
             description = "Admin password",
-            order = 4
+            order = 4,
+            redacted = true
         )
         val password: PasswordClear
 
@@ -75,7 +76,8 @@ sealed interface AuthAction<R> {
         @ActionParamDoc(
             name = "password",
             description = "User password",
-            order = 3
+            order = 3,
+            redacted = true
         )
         val password: PasswordClear,
         @ActionParamDoc(
@@ -105,7 +107,8 @@ sealed interface AuthAction<R> {
         @ActionParamDoc(
             name = "password",
             description = "Password",
-            order = 2
+            order = 2,
+            redacted = true
         )
         val password: PasswordClear
     ) : AuthAction<OAuthTokenResponseDto>
@@ -130,13 +133,15 @@ sealed interface AuthAction<R> {
         @ActionParamDoc(
             name = "currentPassword",
             description = "Current Password",
-            order = 1
+            order = 1,
+            redacted = true
         )
         val oldPassword: PasswordClear,
         @ActionParamDoc(
             name = "newPassword",
             description = "New Password",
-            order = 2
+            order = 2,
+            redacted = true
         )
         val newPassword: PasswordClear
     ): AuthAction<Unit>
@@ -158,7 +163,8 @@ sealed interface AuthAction<R> {
         @ActionParamDoc(
             name = "password",
             description = "New password for this user",
-            order = 2
+            order = 2,
+            redacted = true
         )
         val password: PasswordClear
     ): AuthAction<Unit>

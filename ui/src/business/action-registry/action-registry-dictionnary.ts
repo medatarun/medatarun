@@ -18,7 +18,7 @@ type ActionItem = RegisteredActionRegistry["items"][number];
 /**
  * Union of all action keys declared in the static registry.
  *
- * type ActionKey = "batch/batch_run" | "actor/actor_disable" | "auth/actor_enable" | "auth/actor_get" | "auth/actor_list" | ...
+ * type ActionKey = "actor/actor_disable" | "auth/actor_enable" | "auth/actor_get" | "auth/actor_list" | ...
  */
 export type ActionKey = ActionItem["actionRef"];
 

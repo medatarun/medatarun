@@ -1,6 +1,5 @@
 package io.medatarun.actions
 
-import io.medatarun.actions.actions.BatchActionProvider
 import io.medatarun.actions.adapters.ActionPlatform
 import io.medatarun.actions.adapters.ActionPlatformLazy
 import io.medatarun.actions.adapters.descriptors.TextMarkdownDescriptor
@@ -27,7 +26,6 @@ class ActionsExtension : MedatarunExtension {
     override fun initContributions(ctx: MedatarunExtensionCtx) {
         ctx.registerContributionPoint(this.id + ".providers", ActionProvider::class)
         ctx.registerContributionPoint(this.id + ".auditRecorders", ActionAuditRecorder::class)
-        ctx.registerContribution(ActionProvider::class, BatchActionProvider())
         ctx.registerContribution(ActionAuditRecorder::class, ActionAuditRecorderLogger())
 
         ctx.registerContribution(TypeDescriptor::class, TextMarkdownDescriptor())

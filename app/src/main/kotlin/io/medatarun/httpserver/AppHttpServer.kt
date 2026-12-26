@@ -9,6 +9,7 @@ import io.ktor.server.routing.*
 import io.ktor.server.sse.*
 import io.medatarun.actions.runtime.AppHttpServerServices
 import io.medatarun.httpserver.auth.installAuth
+import io.medatarun.httpserver.commons.AppHttpServerRequestLog
 import io.medatarun.httpserver.commons.installCors
 import io.medatarun.httpserver.commons.installHealth
 import io.medatarun.httpserver.commons.installJwtSecurity
@@ -100,6 +101,7 @@ class AppHttpServer(
         val oidcAuthority = services.oidcService.oidcAuthority()
         val oidcClientId = services.oidcService.oidcClientId()
 
+        install(AppHttpServerRequestLog.plugin)
         install(ContentNegotiation) { json() }
         install(SSE)
         installCors()

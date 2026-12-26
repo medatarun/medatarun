@@ -48,5 +48,10 @@ interface ActionDescriptorParam {
      * Human-readable description of the parameter (usage, constraints, etc.) Serves as documentation.
      */
     val description: String?
+
+    /**
+     * True when the value must not be written in logs nor in the audit table
+     */
+    val redacted: Boolean
 }
 

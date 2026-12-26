@@ -301,10 +301,6 @@ class AuthEnvTest(
         private val appPrincipal = if (actor == null) null else toAppPrincipal(actor)
         private val actionPrincipal = ActionPrincipalCtxAdapter.toActionPrincipalCtx(appPrincipal)
 
-        override fun dispatchAction(req: ActionRequest): Any? {
-            throw IllegalStateException("Should not be called")
-        }
-
         override val principal: ActionPrincipalCtx = actionPrincipal
         override val requestCtx: ActionRequestCtx
             get() = object : ActionRequestCtx {

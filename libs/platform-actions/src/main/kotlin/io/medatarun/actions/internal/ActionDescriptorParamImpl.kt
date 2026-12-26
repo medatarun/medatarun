@@ -13,4 +13,5 @@ internal data class ActionDescriptorParamImpl(
     override val optional: Boolean,
     override val order: Int,
     override val description: String?,
+    override val redacted: Boolean,
 ) : ActionDescriptorParam

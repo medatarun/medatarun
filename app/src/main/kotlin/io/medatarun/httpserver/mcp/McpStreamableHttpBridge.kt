@@ -11,7 +11,13 @@ import io.modelcontextprotocol.kotlin.sdk.JSONRPCRequest
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.shared.McpJson
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.slf4j.MDCContext
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.slf4j.LoggerFactory
+import org.slf4j.MDC
 
 /**
  * Temporary bridge that exposes MCP over the [McpStreamableHttpTransport] transport while Ktor's native
@@ -51,18 +57,20 @@ class McpStreamableHttpBridge {
     suspend fun handleStreamablePost(call: ApplicationCall, serverFactory: () -> Server) {
         // The POST leg bootstraps or continues the MCP conversation, so we do strict parsing
         // here to control error responses instead of delegating to Ktor's built-in pipeline.
-        val rawBody = runCatching { call.receiveText() }.getOrElse {
+        val rawBody = runCatching { call.receiveText() }.getOrElse { throwable ->
+            logRejected("unreadable_body", throwable)
             call.respond(HttpStatusCode.BadRequest, "Invalid request body")
             return
         }
 
         if (rawBody.isBlank()) {
+            logRejected("empty_body", null)
             call.respond(HttpStatusCode.BadRequest, "Empty request body")
             return
         }
 
         val message = runCatching { McpJson.decodeFromString<JSONRPCMessage>(rawBody) }.getOrElse { throwable ->
-            logger.warn("Failed to parse MCP request", throwable)
+            logRejected("invalid_payload", throwable)
             call.respond(HttpStatusCode.BadRequest, "Invalid MCP payload")
             return
         }
@@ -70,6 +78,7 @@ class McpStreamableHttpBridge {
         val sessionIdHeader = call.request.headers[MCP_SESSION_ID_HEADER]
         val session = if (sessionIdHeader.isNullOrBlank()) {
             if (message !is JSONRPCRequest) {
+                logRejected("missing_session", null)
                 call.respond(HttpStatusCode.BadRequest, "New sessions must start with a JSON-RPC request")
                 return
             }
@@ -79,10 +88,12 @@ class McpStreamableHttpBridge {
             // agree on the same identifier.
             streamableSessions.createSession(serverFactory).also {
                 call.response.headers.append(MCP_SESSION_ID_HEADER, it.id)
+                logSessionOpened(it.id, message)
             }
         } else {
             val existing = streamableSessions.getSession(sessionIdHeader)
             if (existing == null) {
+                logRejected("unknown_session", null)
                 call.respond(HttpStatusCode.Gone, "Unknown MCP session")
                 return
             }
@@ -90,7 +101,11 @@ class McpStreamableHttpBridge {
             existing
         }
 
-        when (val outcome = runCatching { session.mcpTransport.processMessage(message) }.getOrElse { throwable ->
+        // Adds the session to all logs written while the message is processed, including action logs
+        val mdc = MDC.getCopyOfContextMap().orEmpty() + (SESSION_ID_LOG_KEY to session.id)
+        when (val outcome = runCatching {
+            withContext(MDCContext(mdc)) { session.mcpTransport.processMessage(message) }
+        }.getOrElse { throwable ->
             if (throwable is TimeoutCancellationException) {
                 call.respond(HttpStatusCode.RequestTimeout, "MCP request timed out")
             } else {
@@ -118,12 +133,14 @@ class McpStreamableHttpBridge {
     suspend fun handleStreamableDelete(call: ApplicationCall) {
         val sessionId = call.request.headers[MCP_SESSION_ID_HEADER]
         if (sessionId.isNullOrBlank()) {
+            logRejected("missing_session", null)
             call.respond(HttpStatusCode.BadRequest, "Missing MCP session header")
             return
         }
 
         val closed = streamableSessions.closeSession(sessionId)
         if (!closed) {
+            logRejected("unknown_session", null)
             call.respond(HttpStatusCode.Gone, "Session already closed")
             return
         }
@@ -145,10 +162,14 @@ class McpStreamableHttpBridge {
                 if (call.request.httpMethod == HttpMethod.Get) {
                     val sessionId = call.request.headers[MCP_SESSION_ID_HEADER]
                     if (sessionId.isNullOrBlank()) {
+                        logRejected("missing_session", null)
                         throw McpMissingSessionHeaderException()
                     }
                     val session = streamableSessions.getSession(sessionId)
-                        ?: throw McpUnknownSessionException()
+                    if (session == null) {
+                        logRejected("unknown_session", null)
+                        throw McpUnknownSessionException()
+                    }
 
                     call.attributes.put(MCP_SESSION_ATTR, session)
                 }
@@ -156,8 +177,28 @@ class McpStreamableHttpBridge {
         }
     }
 
+    private fun logRejected(reason: String, cause: Throwable?) {
+        logger.atWarn()
+            .addKeyValue("reason", reason)
+            .setCause(cause)
+            .log("mcp.message.rejected")
+    }
+
+    /**
+     * Logs the client name and version as declared by the client in its first message.
+     * They are missing when the client doesn't declare them.
+     */
+    private fun logSessionOpened(sessionId: String, message: JSONRPCRequest) {
+        val clientInfo = (message.params as? JsonObject)?.get("clientInfo") as? JsonObject
+        logger.atInfo()
+            .addKeyValue(SESSION_ID_LOG_KEY, sessionId)
+            .addKeyValue("mcp.client.name", (clientInfo?.get("name") as? JsonPrimitive)?.contentOrNull)
+            .addKeyValue("mcp.client.version", (clientInfo?.get("version") as? JsonPrimitive)?.contentOrNull)
+            .log("mcp.session.opened")
+    }
 
     companion object {
+        internal const val SESSION_ID_LOG_KEY = "mcp.session.id"
         private val logger = LoggerFactory.getLogger(McpStreamableHttpBridge::class.java)
         private const val MCP_SESSION_ID_HEADER = "mcp-session-id"
         private const val LAST_EVENT_ID_HEADER = "Last-Event-ID"

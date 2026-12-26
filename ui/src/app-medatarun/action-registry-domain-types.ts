@@ -1,5 +1,4 @@
 export interface MedatarunDomainTypeMap {
-  ActionWithPayload: unknown;
   ActorId: string;
   AttributeKey: string;
   Boolean: boolean;

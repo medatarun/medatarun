@@ -133,7 +133,7 @@ open class ModelExtension(
     }
 
     companion object {
-        private val logger = LoggerFactory.getLogger("audit")
+        private val logger = LoggerFactory.getLogger(ModelExtension::class.java)
     }
 }
 

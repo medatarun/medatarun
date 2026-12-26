@@ -5,6 +5,8 @@ import io.medatarun.actions.ports.needs.*
 import io.medatarun.platform.telemetry.Telemetry
 import io.medatarun.security.SecurityRuleEvaluatorResult
 import io.medatarun.type.commons.id.Id
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 internal class ActionInvokerImpl(
     val registry: ActionRegistryImpl,
@@ -35,7 +37,7 @@ internal class ActionInvokerImpl(
                 actionKey = invocation.actionKey,
                 actorId = actionRequestCtx.principalCtx.principal?.id,
                 actorDisplayName = actionRequestCtx.principalCtx.principal?.fullname,
-                payloadSerialized = serializePayload(invocation.payload),
+                payloadSerialized = serializePayload(invocation),
                 source = actionRequestCtx.source
             )
         )
@@ -100,10 +102,6 @@ internal class ActionInvokerImpl(
 
         // Transform the request context into a context suitable for action handlers
         val actionCtx = object : ActionCtx {
-            override fun dispatchAction(req: ActionRequest): Any? {
-                return handleInvocation(req, actionRequestCtx)
-            }
-
             override val requestCtx: ActionRequestCtx
                 get() = actionRequestCtx
 
@@ -131,11 +129,19 @@ internal class ActionInvokerImpl(
         return securityRuleEvaluationResult is SecurityRuleEvaluatorResult.Ok
     }
 
-    private fun serializePayload(payload: ActionPayload): String {
-        return when (payload) {
-            is ActionPayload.AsJson -> payload.value.toString()
+    private fun serializePayload(invocation: ActionRequest): String {
+        return when (val payload = invocation.payload) {
+            is ActionPayload.AsJson -> redactPayload(invocation, payload.value).toString()
             is ActionPayload.AsRaw -> payload.value.toString()
         }
+    }
+
+    /** Hides the values of redacted parameters. Only for logs and audit, the action receives the real values. */
+    private fun redactPayload(invocation: ActionRequest, payload: JsonObject): JsonObject {
+        val action = registry.findActionOptional(invocation.actionGroupKey, invocation.actionKey) ?: return payload
+        return JsonObject(payload.mapValues { entry ->
+            if (action.descriptor.findParamByName(entry.key)?.redacted == true) JsonPrimitive("***") else entry.value
+        })
     }
 
 }

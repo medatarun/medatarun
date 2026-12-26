@@ -4,29 +4,6 @@ import type { ActionRegistryDto } from "@medatarun/ui/business/action-registry";
 export const prefetch_inspect_action_registry_all = {
   items: [
     {
-      actionRef: "batch/batch_run",
-      title: "Batch commands",
-      description: "Process a list of commands all at once",
-      parameters: [
-        {
-          name: "actions",
-          type: "List<ActionWithPayload>",
-          jsonType: "array",
-          optional: false,
-          title: "Actions",
-          description:
-            "List of actions to run in batch. You should provide for each action `group`, `action`, and `payload`. Payload is required even if empty.",
-          order: 0,
-        },
-      ],
-      securityRule: "admin",
-      semantics: {
-        intent: "other",
-        subjects: [],
-        returns: [],
-      },
-    },
-    {
       actionRef: "auth/actor_add_role",
       title: "Add actor role",
       description: "Add role to actor.",

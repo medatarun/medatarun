@@ -13,6 +13,7 @@ import io.medatarun.security.AppPermission
 import io.medatarun.security.AppPermissionKey
 import io.medatarun.security.AppPrincipal
 import io.medatarun.security.SecurityPermissionRegistry
+import org.slf4j.LoggerFactory
 import java.time.Instant
 
 /**
@@ -35,9 +36,15 @@ class AppPrincipalFactory(
         val externalPrincipal = toAuthJwtExternalPrincipal(call) ?: return null
         val actor = actorService.syncFromJwtExternalPrincipal(externalPrincipal)
         if (actor.disabledDate != null) {
+            logger.atInfo()
+                .addKeyValue("reason", "actor_disabled")
+                .addKeyValue("user.id", AppActorIdAdapter.toAppActorId(actor.id).asString())
+                .log("auth.rejected")
             throw ActorDisabledException()
         }
-        return toAppPrincipal(actor)
+        val principal = toAppPrincipal(actor)
+        call.attributes.put(AppHttpServerRequestLog.REQUEST_PRINCIPAL, principal)
+        return principal
     }
 
     private fun toAuthJwtExternalPrincipal(call: ApplicationCall): AuthJwtExternalPrincipal? {
@@ -72,6 +79,10 @@ class AppPrincipalFactory(
                 .toSet()
             override val fullname: String = actor.fullname
         }
+    }
+
+    private companion object {
+        private val logger = LoggerFactory.getLogger(AppPrincipalFactory::class.java)
     }
 
 }

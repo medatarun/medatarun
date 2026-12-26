@@ -43,9 +43,11 @@ fun main(args: Array<String>) {
 }
 
 
+private object App {
+    val logger = LoggerFactory.getLogger(App::class.java)
+}
 
 fun banner() {
-    val logger = LoggerFactory.getLogger("SERVER")
     val banner = """
 ░█▄█░█▀▀░█▀▄░█▀█░▀█▀░█▀█░█▀▄░█░█░█▀█
 ░█░█░█▀▀░█░█░█▀█░░█░░█▀█░█▀▄░█░█░█░█
@@ -53,7 +55,7 @@ fun banner() {
 pid=${ProcessHandle.current().pid()}
     """.trimIndent()
     for (string in banner.lines()) {
-        logger.info(string)
+        App.logger.info(string)
     }
 
 }
