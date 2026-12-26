@@ -2,6 +2,7 @@ package io.medatarun.httpserver.mcp
 
 import io.medatarun.lang.uuid.UuidUtils
 import io.modelcontextprotocol.kotlin.sdk.server.Server
+import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -24,8 +25,8 @@ internal class McpStreamableHttpSessionManager {
         // We eagerly wire back-pressure callbacks so stale sessions are culled if either side
         // closes unexpectedly (common when clients lose their SSE connection).
         val session = McpStreamableHttpSession(sessionId, server, transport)
-        transport.onClose { sessions.remove(sessionId) }
-        server.onClose { sessions.remove(sessionId) }
+        transport.onClose { removeSession(sessionId) }
+        server.onClose { removeSession(sessionId) }
 
         sessions[sessionId] = session
         return session
@@ -34,9 +35,27 @@ internal class McpStreamableHttpSessionManager {
     fun getSession(id: String): McpStreamableHttpSession? = sessions[id]
 
     suspend fun closeSession(id: String): Boolean {
-        val removed = sessions.remove(id)
+        val removed = removeSession(id)
         // Tear down both the MCP server and transport to avoid leaking coroutine scopes.
         removed?.close()
         return removed != null
+    }
+
+    /**
+     * Closing a session calls this method several times (explicit close, then server and transport callbacks):
+     * only the call that really removes the session logs.
+     */
+    private fun removeSession(id: String): McpStreamableHttpSession? {
+        val removed = sessions.remove(id)
+        if (removed != null) {
+            logger.atInfo()
+                .addKeyValue(McpStreamableHttpBridge.SESSION_ID_LOG_KEY, id)
+                .log("mcp.session.closed")
+        }
+        return removed
+    }
+
+    companion object {
+        private val logger = LoggerFactory.getLogger(McpStreamableHttpSessionManager::class.java)
     }
 }

@@ -17,6 +17,7 @@ import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.*
 import kotlinx.serialization.serializer
+import org.slf4j.LoggerFactory
 import kotlin.reflect.full.createType
 
 // Json serialization for tool responses
@@ -94,6 +95,11 @@ class McpServerBuilder(
             toCallToolResult(result)
         } catch(t: Throwable) {
             val i = ActionExceptionInterpreter(t)
+            if (i.isInternal()) {
+                logger.error("Invocation failed for $actionGroupKey.$actionKey", t)
+            } else {
+                logger.warn("Invocation error for $actionGroupKey/$actionKey: ${i.privateErrorMessage()}")
+            }
             CallToolResult(
                 content = listOf(TextContent(buildMcpErrorMessage(i))),
                 isError = true
@@ -209,5 +215,8 @@ class McpServerBuilder(
         )
     }
 
+    companion object {
+        private val logger = LoggerFactory.getLogger(McpServerBuilder::class.java)
+    }
 
 }
