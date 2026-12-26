@@ -7,9 +7,14 @@ import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.sse.*
 import io.medatarun.httpserver.commons.AppHttpServerJwtSecurity.AUTH_MEDATARUN_JWT
+import io.medatarun.httpserver.commons.AppHttpServerRequestLog
 import io.medatarun.httpserver.commons.AppPrincipalFactory
 import io.modelcontextprotocol.kotlin.sdk.server.mcp
 import org.slf4j.LoggerFactory
+
+private object AppHttpServerMcp {
+    val logger = LoggerFactory.getLogger(AppHttpServerMcp::class.java)
+}
 
 /**
  * Install routes for MCP (Model Context Protocol) for AIs
@@ -28,14 +33,12 @@ fun Routing.installMcp(
     enableMcpSse: Boolean = false,
     enableMcpStreamingHttp: Boolean = true
 ) {
-    val logger = LoggerFactory.getLogger("MCP")
-
     fun debugCall(call: ApplicationCall) {
         val method = call.request.httpMethod.value
         val path = call.request.path()
         val principal = call.authentication.principal<JWTPrincipal>()
         val headers = call.request.headers.names().map { it to call.request.headers[it] }.toMap()
-        logger.debug("path=$path method=$method principal=$principal headers=$headers")
+        AppHttpServerMcp.logger.debug("path=$path method=$method principal=$principal headers=$headers")
     }
 
     val mcpStreamableHttpBridge = McpStreamableHttpBridge()
@@ -65,9 +68,11 @@ fun Routing.installMcp(
                 post {
                     debugCall(call)
                     val principal = principalFactory.getAndSync(call)
-                    mcpStreamableHttpBridge.handleStreamablePost(call) {
-                        logger.debug(call.request.headers.entries().map { it.key to it.value }.toMap().toString())
-                        mcpServerBuilder.buildMcpServer(principal)
+                    AppHttpServerRequestLog.withUserInLogs(principal) {
+                        mcpStreamableHttpBridge.handleStreamablePost(call) {
+                            AppHttpServerMcp.logger.debug(call.request.headers.entries().map { it.key to it.value }.toMap().toString())
+                            mcpServerBuilder.buildMcpServer(principal)
+                        }
                     }
                 }
                 delete {

@@ -211,7 +211,7 @@ internal class McpStreamableHttpTransport(
 
     companion object {
 
-        private val logger = LoggerFactory.getLogger("StreamableHttpTransport")
+        private val logger = LoggerFactory.getLogger(McpStreamableHttpTransport::class.java)
 
         private const val MAX_STORED_EVENTS = 1_000
 

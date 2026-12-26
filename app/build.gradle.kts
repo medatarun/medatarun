@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":libs:platform-type-system"))
     implementation(libs.kotlinReflect)
     implementation(libs.bundles.kotlinxEcosystem)
+    implementation(libs.kotlinxCoroutinesSlf4j)
     implementation(libs.ktorServerAuth)
     implementation(libs.ktorServerAuthJwt)
     implementation(libs.ktorServerCallId)

@@ -101,7 +101,7 @@ class AppHttpServer(
         val oidcAuthority = services.oidcService.oidcAuthority()
         val oidcClientId = services.oidcService.oidcClientId()
 
-        install(AppHttpServerRequestLog)
+        install(AppHttpServerRequestLog.plugin)
         install(ContentNegotiation) { json() }
         install(SSE)
         installCors()

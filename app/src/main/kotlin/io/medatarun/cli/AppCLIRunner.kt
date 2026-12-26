@@ -24,7 +24,7 @@ class AppCLIRunner(
 ) {
 
     companion object {
-        private val logger: Logger = LoggerFactory.getLogger("CLI")
+        private val logger: Logger = LoggerFactory.getLogger(AppCLIRunner::class.java)
         private val HELP_FLAGS = setOf("help", "--help", "-h")
     }
 
