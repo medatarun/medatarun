@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.17.0
+
+### Changes
+
+- The `io.medatarun:app` module no longer contains a `logback.xml`. Applications that use this module provide their own Logback configuration. The Medatarun distribution still reads `config/logback.xml`.
+
 ## v0.16.0
 
 ### Features
