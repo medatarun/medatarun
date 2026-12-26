@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.18.0
+
+### Features
+
+- Logs: one `http.completed` line per HTTP request, with the status code, the duration and the user agent.
+- Logs: all lines written during an HTTP request contain the HTTP method, the path, the IP address and the `X-Forwarded-For` header when present. They also contain the user once authenticated. These values are in the Logback MDC: add `%mdc` to your pattern to display them, and `%kvp` to display the details of each line.
+- Logs: `auth.rejected` line when a disabled actor is refused.
+- Logs: MCP sessions (`mcp.session.opened`, `mcp.session.closed`) with the client name and version, refused MCP messages with the reason (`mcp.message.rejected`), and errors of MCP tools. Action logs contain the MCP session id.
+
+### Changes
+
+- Logs: loggers `SERVER`, `CLI`, `MCP`, `StreamableHttpTransport` and `audit` are now named after their class. Update your Logback configuration if it uses these names.
+
 ## v0.17.0
 
 ### Changes
