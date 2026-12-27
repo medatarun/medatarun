@@ -13,7 +13,7 @@
 - Comments shall not repeat code but explain what the code or method does and choices had been made and why.
 - When an interface or method carries a non-obvious contract, document that contract in code comments near the interface or method. Do not leave important local behavior described only in README files.
 - When the user asks for a comment on a code element, write it as KDoc in Kotlin or JSDoc in JavaScript/TypeScript, not as a regular inline or block comment.
-- Logs are produced using slf4j
+- Logs are produced using slf4j. Before adding a log, read `documentation/docs/development/logging.md`
 - In tests we prefer using Kotlin test assertions
 - Do not add default parameter values in production code. Keep call contracts explicit and handle "missing value means ..." in the implementation, not in the signature. Ask for authorization before adding a default parameter value outside test helpers.
 - Avoid using the word "invariant" in explanations/comments/docs for this project; describe the concrete rule/assumption instead.
