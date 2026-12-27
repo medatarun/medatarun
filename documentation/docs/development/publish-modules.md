@@ -36,8 +36,8 @@ dependencyResolutionManagement {
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.medatarun:app:0.17.0")
-    testImplementation("io.medatarun:platform-storage-db-testkit:0.17.0")
+    implementation("io.medatarun:app:0.20.0")
+    testImplementation("io.medatarun:platform-storage-db-testkit-postgresql:0.20.0")
 }
 ```
 
