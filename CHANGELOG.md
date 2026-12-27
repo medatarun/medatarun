@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.20.0
+
+### Changes
+
+- The module `platform-storage-db-testkit` no longer contains the databases. Applications that use it depend on `platform-storage-db-testkit-sqlite` or `platform-storage-db-testkit-postgresql` instead.
+- The modules `platform-auth`, `platform-actions-storage-db`, `tags-core` and `models-core` no longer bring SQLite.
+
 ## v0.19.0
 
 ### Features

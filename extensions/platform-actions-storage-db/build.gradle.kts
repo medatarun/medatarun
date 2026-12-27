@@ -14,10 +14,11 @@ dependencies {
     implementation(project(":libs:platform-type-commons"))
     implementation(project(":libs:platform-type-system"))
     implementation(project(":libs:platform-storage-db"))
-    implementation(project(":libs:platform-storage-db-sqlite"))
     testImplementation(kotlin("test"))
+    testImplementation(project(":libs:platform-storage-db-sqlite"))
     testImplementation(project(":libs:platform-storage-db-postgresql"))
-    testImplementation(project(":libs:platform-storage-db-testkit"))
+    testImplementation(project(":libs:platform-storage-db-testkit-sqlite"))
+    testImplementation(project(":libs:platform-storage-db-testkit-postgresql"))
     testImplementation(libs.jimfs)
     testImplementation(libs.logback)
 }

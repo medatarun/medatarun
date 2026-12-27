@@ -54,7 +54,8 @@ dependencies {
     implementation(libs.microprofileConfigApi)
     implementation(libs.smallryeConfig)
     testImplementation(kotlin("test"))
-    testImplementation(project(":libs:platform-storage-db-testkit"))
+    testImplementation(project(":libs:platform-storage-db-testkit-sqlite"))
+    testImplementation(project(":libs:platform-storage-db-testkit-postgresql"))
     testImplementation(libs.jimfs)
 }
 

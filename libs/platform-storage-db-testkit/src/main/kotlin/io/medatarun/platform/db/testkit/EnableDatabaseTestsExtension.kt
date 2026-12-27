@@ -1,19 +1,17 @@
 package io.medatarun.platform.db.testkit
 
+import io.medatarun.lang.exceptions.MedatarunTechnicalException
 import io.medatarun.platform.db.PlatformStorageDbConfigProperty
-import io.medatarun.platform.db.sqlite.DbProviderSqlite
 import org.junit.jupiter.api.extension.BeforeAllCallback
 import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
-import org.testcontainers.postgresql.PostgreSQLContainer
-import org.testcontainers.utility.DockerImageName
-import java.sql.DriverManager
+import java.util.ServiceLoader
 
 /**
  * Manages test database lifecycle for the full JUnit test plan.
  *
  * The extension is the single source of truth for database test properties:
- * - decides sqlite or postgresql from config/environment
+ * - selects the [TestDatabase] from config/environment, sqlite when nothing is configured
  * - writes the effective JDBC properties into JVM system properties
  * - recreates state before each test
  */
@@ -29,7 +27,7 @@ class EnableDatabaseTestsExtension : BeforeAllCallback, BeforeEachCallback {
             return
         }
         val resource = getOrCreateResource(context)
-        resource.prepareBeforeEachTest()
+        resource.recreateDatabase()
     }
 
     private fun getOrCreateResource(context: ExtensionContext): DatabaseLifecycleResource {
@@ -38,14 +36,14 @@ class EnableDatabaseTestsExtension : BeforeAllCallback, BeforeEachCallback {
         if (existingResource != null) {
             return existingResource
         }
-        val createdResource = DatabaseLifecycleResource()
+        val createdResource = DatabaseLifecycleResource(findTestDatabase())
         store.put(STORE_KEY, createdResource)
         return createdResource
     }
 
-    private class DatabaseLifecycleResource : ExtensionContext.Store.CloseableResource {
-        private val dbEngine: String = resolveConfiguredDbEngine()
-        private var container: PostgreSQLContainer? = null
+    private class DatabaseLifecycleResource(
+        private val database: TestDatabase
+    ) : ExtensionContext.Store.CloseableResource {
         private val originalLifecycleMarker: String? = System.getProperty(TESTKIT_LIFECYCLE_MARKER_KEY)
         private val originalDbEngine: String? = System.getProperty(PlatformStorageDbConfigProperty.DbEngine.key)
         private val originalJdbcUrl: String? = System.getProperty(PlatformStorageDbConfigProperty.JdbcUrl.key)
@@ -53,73 +51,29 @@ class EnableDatabaseTestsExtension : BeforeAllCallback, BeforeEachCallback {
         private val originalPassword: String? = System.getProperty(JDBC_PASSWORD_KEY)
 
         init {
+            database.start()
             System.setProperty(TESTKIT_LIFECYCLE_MARKER_KEY, TESTKIT_LIFECYCLE_MARKER_ACTIVE_VALUE)
-            if (isPostgresqlEngine(dbEngine)) {
-                startPostgresqlContainer()
-            } else {
-                applySqliteSystemProperties()
-            }
+            System.setProperty(PlatformStorageDbConfigProperty.DbEngine.key, database.dbEngine)
+            recreateDatabase()
         }
 
-        fun prepareBeforeEachTest() {
-            if (isPostgresqlEngine(dbEngine)) {
-                recreatePostgresqlSchema()
-            } else {
-                System.setProperty(PlatformStorageDbConfigProperty.JdbcUrl.key, DbProviderSqlite.randomDbUrl())
-            }
-        }
-
-        private fun startPostgresqlContainer() {
-            val createdContainer = PostgreSQLContainer(DockerImageName.parse(POSTGRES_IMAGE))
-            createdContainer.start()
-            container = createdContainer
-            applyPostgresqlSystemProperties(createdContainer)
-            recreatePostgresqlSchema()
-        }
-
-        private fun recreatePostgresqlSchema() {
-            val activeContainer = container ?: return
-            val sql =
-                "DROP SCHEMA IF EXISTS $SCHEMA_NAME CASCADE; CREATE SCHEMA $SCHEMA_NAME AUTHORIZATION ${activeContainer.username};"
-            DriverManager.getConnection(activeContainer.jdbcUrl, activeContainer.username, activeContainer.password)
-                .use { connection ->
-                connection.createStatement().use { statement ->
-                    statement.execute(sql)
-                }
-            }
-        }
-
-        private fun applySqliteSystemProperties() {
-            System.setProperty(PlatformStorageDbConfigProperty.DbEngine.key, DB_ENGINE_SQLITE)
-            System.setProperty(PlatformStorageDbConfigProperty.JdbcUrl.key, DbProviderSqlite.randomDbUrl())
-            System.clearProperty(JDBC_USER_KEY)
-            System.clearProperty(JDBC_PASSWORD_KEY)
-        }
-
-        private fun applyPostgresqlSystemProperties(activeContainer: PostgreSQLContainer) {
-            System.setProperty(PlatformStorageDbConfigProperty.DbEngine.key, DB_ENGINE_POSTGRESQL)
-            System.setProperty(
-                PlatformStorageDbConfigProperty.JdbcUrl.key,
-                withQueryParameter(activeContainer.jdbcUrl, CURRENT_SCHEMA_PARAM, SCHEMA_NAME)
-            )
-            System.setProperty(JDBC_USER_KEY, activeContainer.username)
-            System.setProperty(JDBC_PASSWORD_KEY, activeContainer.password)
+        fun recreateDatabase() {
+            val connection = database.recreate()
+            System.setProperty(PlatformStorageDbConfigProperty.JdbcUrl.key, connection.jdbcUrl)
+            setOrClearSystemProperty(JDBC_USER_KEY, connection.user)
+            setOrClearSystemProperty(JDBC_PASSWORD_KEY, connection.password)
         }
 
         override fun close() {
-            restoreSystemProperty(TESTKIT_LIFECYCLE_MARKER_KEY, originalLifecycleMarker)
-            restoreSystemProperty(PlatformStorageDbConfigProperty.DbEngine.key, originalDbEngine)
-            restoreSystemProperty(PlatformStorageDbConfigProperty.JdbcUrl.key, originalJdbcUrl)
-            restoreSystemProperty(JDBC_USER_KEY, originalUser)
-            restoreSystemProperty(JDBC_PASSWORD_KEY, originalPassword)
-            val activeContainer = container
-            if (activeContainer != null) {
-                activeContainer.stop()
-                container = null
-            }
+            setOrClearSystemProperty(TESTKIT_LIFECYCLE_MARKER_KEY, originalLifecycleMarker)
+            setOrClearSystemProperty(PlatformStorageDbConfigProperty.DbEngine.key, originalDbEngine)
+            setOrClearSystemProperty(PlatformStorageDbConfigProperty.JdbcUrl.key, originalJdbcUrl)
+            setOrClearSystemProperty(JDBC_USER_KEY, originalUser)
+            setOrClearSystemProperty(JDBC_PASSWORD_KEY, originalPassword)
+            database.stop()
         }
 
-        private fun restoreSystemProperty(key: String, value: String?) {
+        private fun setOrClearSystemProperty(key: String, value: String?) {
             if (value == null) {
                 System.clearProperty(key)
             } else {
@@ -131,31 +85,19 @@ class EnableDatabaseTestsExtension : BeforeAllCallback, BeforeEachCallback {
     companion object {
         private val STORE_NAMESPACE =
             ExtensionContext.Namespace.create(EnableDatabaseTestsExtension::class.java)
-        private const val STORE_KEY = "postgresql-test-container-resource"
-        private const val POSTGRES_IMAGE = "postgres:17-alpine"
-        private const val SCHEMA_NAME = "medatarun_test"
-        private const val CURRENT_SCHEMA_PARAM = "currentSchema"
-        private const val DB_ENGINE_POSTGRESQL = "postgresql"
-        private const val DB_ENGINE_SQLITE = "sqlite"
+        private const val STORE_KEY = "test-database-resource"
+        private const val DB_ENGINE_DEFAULT = "sqlite"
         private const val TESTKIT_LIFECYCLE_MARKER_ACTIVE_VALUE = "active"
         const val TESTKIT_LIFECYCLE_MARKER_KEY = "medatarun.testkit.database.lifecycle"
         private val JDBC_PROPERTIES_PREFIX = PlatformStorageDbConfigProperty.JdbcPropertiesEntry.prefixKey()
         private val JDBC_USER_KEY = "${JDBC_PROPERTIES_PREFIX}user"
         private val JDBC_PASSWORD_KEY = "${JDBC_PROPERTIES_PREFIX}password"
 
-        private fun resolveConfiguredDbEngine(): String {
-            val configured = getConfigProperty(PlatformStorageDbConfigProperty.DbEngine.key)
-            if (configured == null) {
-                return DB_ENGINE_SQLITE
-            }
-            if (isPostgresqlEngine(configured)) {
-                return DB_ENGINE_POSTGRESQL
-            }
-            return DB_ENGINE_SQLITE
-        }
-
-        private fun isPostgresqlEngine(value: String): Boolean {
-            return value.equals(DB_ENGINE_POSTGRESQL, ignoreCase = true)
+        private fun findTestDatabase(): TestDatabase {
+            val dbEngine = getConfigProperty(PlatformStorageDbConfigProperty.DbEngine.key) ?: DB_ENGINE_DEFAULT
+            return ServiceLoader.load(TestDatabase::class.java)
+                .firstOrNull { it.dbEngine.equals(dbEngine, ignoreCase = true) }
+                ?: throw TestDatabaseNotFoundException(dbEngine)
         }
 
         private fun getConfigProperty(key: String): String? {
@@ -166,10 +108,10 @@ class EnableDatabaseTestsExtension : BeforeAllCallback, BeforeEachCallback {
             val envKey = key.replace(".", "_").uppercase()
             return System.getenv(envKey)
         }
-
-        private fun withQueryParameter(url: String, parameter: String, value: String): String {
-            val separator = if (url.contains("?")) "&" else "?"
-            return "$url$separator$parameter=$value"
-        }
     }
 }
+
+class TestDatabaseNotFoundException(dbEngine: String) :
+    MedatarunTechnicalException(
+        "No test database found for '$dbEngine'. Add the module 'platform-storage-db-testkit-$dbEngine' to the test dependencies, or change the property '${PlatformStorageDbConfigProperty.DbEngine.key}'."
+    )
