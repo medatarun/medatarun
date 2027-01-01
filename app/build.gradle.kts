@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.ktorClientContentNegotiation)
     implementation(libs.mcpKotlinServer)
     implementation(libs.openTelemetryKtor)
+    implementation(libs.openTelemetrySemconv)
     implementation(libs.bundles.slf4jImpl)
     implementation(libs.kotlinxHtml)
     implementation(libs.bundles.commonmark)
@@ -69,6 +70,11 @@ distributions {
     main {
         distributionBaseName = "medatarun"
     }
+}
+
+// Since Gradle 9, archives ignore file permissions: the "medatarun" script would not be executable.
+tasks.withType<AbstractArchiveTask>().configureEach {
+    useFileSystemPermissions()
 }
 
 
