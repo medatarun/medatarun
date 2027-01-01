@@ -2,6 +2,9 @@
 <configuration>
 
     <logger name="io.ktor.server.plugins.cors" level="WARN"/>
+    <!-- The MCP SDK writes one line per tool for each session. -->
+    <logger name="FeatureRegistry[Tool]" level="WARN"/>
+    <logger name="io.modelcontextprotocol" level="WARN"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
