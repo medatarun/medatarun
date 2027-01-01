@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.21.0
+
+### Changes
+
+- Dependencies upgraded to their current versions, which fixes security alerts in the server and the UI. The main ones are Kotlin 2.5, Ktor 3.6, Exposed 1.6, SmallRye Config 4, i18next 27 and Lexical 0.54.
+- Applications that use the Medatarun modules need Kotlin 2.4 or later. Those that use `@medatarun/ui` need `@seij/common-ui`, `@seij/common-ui-auth` and `@seij/common-ui-richtext` 3.0.0.
+- Description editor: some special characters are saved as HTML entities in the Markdown. For example, a typed `<b>` is saved as `&#60;b>`. The UI displays them as before.
+
 ## v0.20.0
 
 ### Changes
