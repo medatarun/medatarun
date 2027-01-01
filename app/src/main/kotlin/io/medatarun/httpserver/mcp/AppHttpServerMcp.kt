@@ -23,8 +23,8 @@ private object AppHttpServerMcp {
  * because of bugs in kotlin's official MCP SDK namely https://github.com/modelcontextprotocol/kotlin-sdk/issues/237
  *
  * So we rely only on Streamable Http transport (built on top of the MCP SDK) as expected by modern AI agents (Codex, Claude Code, etc.).
- * This transport had been been built for this project, because the official
- * SDK can not provide it yet.
+ * This transport had been built for this project before the official SDK provided one. We keep it because the
+ * SDK's transport runs actions outside the coroutine of the HTTP request, so their logs lose the user.
  *
  */
 fun Routing.installMcp(
@@ -53,7 +53,8 @@ fun Routing.installMcp(
         // we let the tool building and actions decide
 
         route("/sse") {
-            mcp {
+            // The SDK only accepts localhost by default, which would reject the public host name of the server
+            mcp(enableDnsRebindingProtection = false) {
                 val user = principalFactory.getAndSync(call)
                 return@mcp mcpServerBuilder.buildMcpServer(user)
             }

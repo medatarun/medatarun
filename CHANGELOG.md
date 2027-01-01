@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.22.0
+
+### Changes
+
+- MCP: the MCP Kotlin SDK is upgraded to 0.17.1. Clients can now use the protocol versions 2025-06-18 and 2025-11-25.
+
 ## v0.21.0
 
 ### Changes

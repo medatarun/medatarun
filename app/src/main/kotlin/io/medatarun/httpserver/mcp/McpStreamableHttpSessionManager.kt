@@ -2,6 +2,7 @@ package io.medatarun.httpserver.mcp
 
 import io.medatarun.lang.uuid.UuidUtils
 import io.modelcontextprotocol.kotlin.sdk.server.Server
+import io.modelcontextprotocol.kotlin.sdk.types.Method
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 
@@ -20,7 +21,10 @@ internal class McpStreamableHttpSessionManager {
         val sessionId = UuidUtils.generateV4String()
         val transport = McpStreamableHttpTransport(sessionId)
         val server = mcpServerFactory()
-        server.connect(transport)
+        val serverSession = server.createSession(transport)
+        // The SDK always answers `server/discover`, which tells clients that they can use the protocol without
+        // sessions (2026-07-28). This transport needs sessions: without an answer, clients use `initialize`.
+        serverSession.removeRequestHandler(Method.Defined.ServerDiscover)
 
         // We eagerly wire back-pressure callbacks so stale sessions are culled if either side
         // closes unexpectedly (common when clients lose their SSE connection).
