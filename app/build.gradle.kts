@@ -72,6 +72,11 @@ distributions {
     }
 }
 
+// Since Gradle 9, archives ignore file permissions: the "medatarun" script would not be executable.
+tasks.withType<AbstractArchiveTask>().configureEach {
+    useFileSystemPermissions()
+}
+
 
 val copyWebBuild by tasks.registering(Copy::class) {
     dependsOn(":ui:viteBuild")
