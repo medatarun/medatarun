@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    logger.error(error, info);
+    logger.error("componentDidCatch", error, info);
   }
 
   render(): ReactNode {
