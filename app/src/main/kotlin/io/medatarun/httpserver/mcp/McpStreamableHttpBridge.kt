@@ -6,10 +6,10 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.sse.*
 import io.ktor.util.AttributeKey
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCMessage
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCRequest
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import io.modelcontextprotocol.kotlin.sdk.shared.McpJson
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCMessage
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCRequest
+import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.slf4j.MDCContext
 import kotlinx.coroutines.withContext
@@ -20,9 +20,8 @@ import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 
 /**
- * Temporary bridge that exposes MCP over the [McpStreamableHttpTransport] transport while Ktor's native
- * module is still JSON-RPC SSE only. We keep the same surface as the future official module so
- * swapping back becomes trivial once upstream gains StreamableHttp support.
+ * Exposes MCP over the [McpStreamableHttpTransport] transport. [installMcp] explains why we don't use the
+ * transport of the SDK.
  */
 class McpStreamableHttpBridge {
 

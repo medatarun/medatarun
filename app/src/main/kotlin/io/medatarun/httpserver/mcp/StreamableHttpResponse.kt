@@ -1,6 +1,6 @@
 package io.medatarun.httpserver.mcp
 
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCMessage
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCMessage
 
 internal sealed interface StreamableHttpResponse {
     data class Json(val message: JSONRPCMessage) : StreamableHttpResponse

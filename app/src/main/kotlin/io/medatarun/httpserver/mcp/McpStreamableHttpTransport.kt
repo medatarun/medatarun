@@ -1,12 +1,16 @@
 package io.medatarun.httpserver.mcp
 
 import io.ktor.server.sse.*
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCMessage
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCRequest
-import io.modelcontextprotocol.kotlin.sdk.JSONRPCResponse
-import io.modelcontextprotocol.kotlin.sdk.RequestId
 import io.modelcontextprotocol.kotlin.sdk.shared.AbstractTransport
-import io.modelcontextprotocol.kotlin.sdk.shared.McpJson
+import io.modelcontextprotocol.kotlin.sdk.shared.TransportSendOptions
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCError
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCMessage
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCNotification
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCRequest
+import io.modelcontextprotocol.kotlin.sdk.types.JSONRPCResponse
+import io.modelcontextprotocol.kotlin.sdk.types.McpJson
+import io.modelcontextprotocol.kotlin.sdk.types.Method
+import io.modelcontextprotocol.kotlin.sdk.types.RequestId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.job
@@ -31,7 +35,7 @@ import kotlin.time.Duration.Companion.seconds
  * - Manages the set of SSE connections (`connections`), replaying on attach and detaching when
  *   the coroutine completes or transmission fails.
  * - Provides session-scoped teardown: `close()` cancels pending work, closes SSE channels, and
- *   notifies the MCP server through `_onClose()` to reclaim resources cleanly.
+ *   notifies the MCP server through `invokeOnCloseCallback()` to reclaim resources cleanly.
  *
  * Implementation mirrors the official TypeScript StreamableHTTP transport but uses Kotlin
  * concurrency primitives (coroutines, Mutex, CompletableDeferred) instead of Promises.
@@ -53,9 +57,10 @@ internal class McpStreamableHttpTransport(
         logger.debug("Streamable transport [$sessionId] starting")
     }
 
-    override suspend fun send(message: JSONRPCMessage) {
+    override suspend fun send(message: JSONRPCMessage, options: TransportSendOptions?) {
         when (message) {
-            is JSONRPCResponse -> deliverResponse(message)
+            is JSONRPCResponse -> deliverResponse(message.id, message)
+            is JSONRPCError -> deliverResponse(message.id, message)
             else -> deliverEvent(message)
         }
     }
@@ -81,7 +86,7 @@ internal class McpStreamableHttpTransport(
         }
 
         logger.debug("Streamable transport [$sessionId] closed")
-        _onClose()
+        invokeOnCloseCallback()
     }
 
     suspend fun processMessage(message: JSONRPCMessage, timeoutSeconds: Long = 30): StreamableHttpResponse {
@@ -110,10 +115,25 @@ internal class McpStreamableHttpTransport(
             }
 
             else -> {
-                _onMessage(message)
+                if (!isInitializedNotification(message)) _onMessage(message)
                 StreamableHttpResponse.Accepted
             }
         }
+    }
+
+    /**
+     * The `notifications/initialized` message is accepted but not given to the SDK.
+     *
+     * Once the SDK receives it, it runs each request in its own coroutine, outside the coroutine of the
+     * HTTP request. Actions would then lose the user, the session and the trace in their logs, and actions
+     * longer than the timeout of [processMessage] would fail. Until then, the SDK runs the request in the
+     * coroutine that delivers it. Requests of a session still run in parallel, because each one comes with its
+     * own HTTP call.
+     *
+     * The SDK only uses this message for that and for `onInitialized` callbacks, which we don't register.
+     */
+    private fun isInitializedNotification(message: JSONRPCMessage): Boolean {
+        return message is JSONRPCNotification && message.method == Method.Defined.NotificationsInitialized.value
     }
 
     suspend fun attachSse(session: ServerSSESession, lastEventId: Long?) {
@@ -145,8 +165,9 @@ internal class McpStreamableHttpTransport(
         }
     }
 
-    private suspend fun deliverResponse(response: JSONRPCResponse) {
-        val deferred = unregisterPending(response.id)
+    /** [id] is null when the SDK reports an error that it can't link to a request. */
+    private suspend fun deliverResponse(id: RequestId?, response: JSONRPCMessage) {
+        val deferred = if (id == null) null else unregisterPending(id)
         if (deferred != null) {
             deferred.complete(response)
             return

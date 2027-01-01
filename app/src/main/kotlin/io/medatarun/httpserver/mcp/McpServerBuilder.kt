@@ -10,10 +10,10 @@ import io.medatarun.actions.ports.needs.ActionRequest
 import io.medatarun.actions.runtime.ActionRequestCtxFactory
 import io.medatarun.security.AppPrincipal
 import io.metadatarun.ext.config.actions.ConfigAgentInstructions
-import io.modelcontextprotocol.kotlin.sdk.*
 import io.modelcontextprotocol.kotlin.sdk.server.RegisteredTool
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
+import io.modelcontextprotocol.kotlin.sdk.types.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.*
 import kotlinx.serialization.serializer
@@ -45,9 +45,8 @@ class McpServerBuilder(
         val server = Server(
             serverInfo = serverInfo,
             options = serverOptions,
-        ) {
-            configAgentInstructions.process()
-        }
+            instructionsProvider = { configAgentInstructions.process() }
+        )
 
         val toolsToAdd = buildRegisteredTools(user)
         server.addTools(toolsToAdd)
@@ -87,7 +86,7 @@ class McpServerBuilder(
         val invocationRequest = ActionRequest(
             actionGroupKey = actionGroupKey,
             actionKey = actionKey,
-            payload = ActionPayload.AsJson(request.arguments)
+            payload = ActionPayload.AsJson(request.arguments ?: JsonObject(emptyMap()))
         )
 
         return try {
@@ -197,7 +196,7 @@ class McpServerBuilder(
      * Builds the description of the tool as the MCPInspector see it or the MCP client
      * will handle it.
      */
-    private fun buildToolInput(actionDescriptor: ActionDescriptor): Tool.Input {
+    private fun buildToolInput(actionDescriptor: ActionDescriptor): ToolSchema {
         val properties = buildJsonObject {
             actionDescriptor.parameters.forEach { param ->
                 put(param.key, buildJsonObject {
@@ -209,7 +208,7 @@ class McpServerBuilder(
             .filterNot { it.optional }
             .map { it.key }
 
-        return Tool.Input(
+        return ToolSchema(
             properties = properties,
             required = required.takeIf { it.isNotEmpty() }
         )
