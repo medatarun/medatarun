@@ -74,7 +74,7 @@ jobs:
 
       # Publishes all JVM modules to GitHub Packages. The version comes from the tag (GITHUB_REF_NAME).
       # Credentials come from the workflow token, nothing is stored in the repository.
-      # Modules are published one after the other, which takes about 10 minutes. With --parallel,
+      # Modules are published one after the other, which is expected to take about 7 minutes. With --parallel,
       # GitHub Packages answered 409 Conflict on two modules of v0.16.0 and left them incomplete.
       - name: Publish modules to GitHub Packages
         env:
