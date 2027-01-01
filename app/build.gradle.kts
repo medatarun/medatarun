@@ -47,6 +47,7 @@ dependencies {
     implementation(libs.ktorClientContentNegotiation)
     implementation(libs.mcpKotlinServer)
     implementation(libs.openTelemetryKtor)
+    implementation(libs.openTelemetrySemconv)
     implementation(libs.bundles.slf4jImpl)
     implementation(libs.kotlinxHtml)
     implementation(libs.bundles.commonmark)
