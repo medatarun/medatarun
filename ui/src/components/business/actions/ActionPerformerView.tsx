@@ -49,7 +49,8 @@ import type { TypeRegistry } from "@medatarun/ui/business/types/TypeRegistry.ts"
 import { useActionPerformerInputRegistry } from "@medatarun/ui/components/business/actions/action-performer-input-registry-hooks.ts";
 
 const DEBUG = false;
-const logger = new Logger();
+// Form data is logged below and may hold a password: tslog masks nothing by default.
+const logger = new Logger({ mask: { keys: ["password"] } });
 export function ActionPerformerView() {
   // Separate state extraction here, so that when state changes all ActionPerformView is redrawn
   const { performer } = useActionPerformer();
